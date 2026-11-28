@@ -26,6 +26,7 @@ export interface ScheduleItem {
   id: string;
   kindergartenId: string;
   childId?: string;
+  date?: string; // e.g. "2026-11-28"
   day: string; // e.g. "Monday", "Tuesday", etc.
   timeSlot: string; // e.g. "08:00 - 09:00"
   activityName: string;

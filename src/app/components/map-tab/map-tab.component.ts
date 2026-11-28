@@ -1,10 +1,10 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, signal, computed, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DataService } from '../../services/data.service';
 import { Kindergarten } from '../../models/kindergarten.model';
+import * as L from 'leaflet';
 
 @Component({
   selector: 'app-map-tab',
@@ -16,9 +16,9 @@ import { Kindergarten } from '../../models/kindergarten.model';
       <div class="bg-slate-900/80 backdrop-blur-xl p-6 rounded-3xl shadow-xl border border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
           <h2 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
-            <span>🗺️</span> Google Maps Interactive Kindergarten Locator
+            <span>🗺️</span> Interactive OpenStreetMap Kindergarten Locator
           </h2>
-          <p class="text-sm text-slate-400 mt-1">Explore real Google Maps view of kindergartens by region, inspect exact street addresses, and calculate distances.</p>
+          <p class="text-sm text-slate-400 mt-1">Explore kindergartens on an interactive map, inspect exact street addresses, and calculate distances — 100% Free, No Credit Card Required.</p>
         </div>
         <div class="flex items-center gap-3 w-full md:w-auto">
           <div class="w-full md:w-64">
@@ -32,9 +32,9 @@ import { Kindergarten } from '../../models/kindergarten.model';
         </div>
       </div>
 
-      <!-- Main Layout: Google Maps View + Nearby List -->
+      <!-- Main Layout: Leaflet Map View + Nearby List -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Google Maps Iframe Box -->
+        <!-- Leaflet Map Container Box -->
         <div class="lg:col-span-2 bg-slate-950 rounded-3xl shadow-2xl relative overflow-hidden h-[540px] flex flex-col border border-slate-800">
           <!-- Active Location Bar -->
           <div class="bg-slate-900/90 backdrop-blur-md px-5 py-3 border-b border-slate-800 flex justify-between items-center z-10">
@@ -44,24 +44,16 @@ import { Kindergarten } from '../../models/kindergarten.model';
                 Viewing: <span class="text-indigo-400">{{ selectedKindergarten() ? selectedKindergarten()?.name : (mapSelectedRegion() === 'All' ? 'All Kindergartens Region' : mapSelectedRegion()) }}</span>
               </span>
             </div>
-            <span class="text-[11px] bg-indigo-950 text-indigo-300 border border-indigo-800/50 px-2.5 py-1 rounded-lg font-bold">
-              Google Maps Live Embed
+            <span class="text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-800/50 px-2.5 py-1 rounded-lg font-bold">
+              OpenStreetMap (Free & No Key)
             </span>
           </div>
 
-          <!-- Embedded Map iframe -->
-          <div class="flex-1 relative w-full h-full min-h-0 bg-slate-900">
-            <iframe
-              [src]="mapEmbedUrl()"
-              class="w-full h-full border-0"
-              allowfullscreen=""
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade">
-            </iframe>
-          </div>
+          <!-- Leaflet Map DOM Element -->
+          <div #mapContainer class="flex-1 relative w-full h-full min-h-0 bg-slate-900 z-0"></div>
 
           <!-- Quick Selector Pills on Map Footer -->
-          <div class="absolute bottom-4 left-4 right-4 bg-slate-950/90 backdrop-blur-xl p-3 rounded-2xl border border-slate-800/90 shadow-2xl flex items-center gap-2 overflow-x-auto">
+          <div class="absolute bottom-4 left-4 right-4 bg-slate-950/90 backdrop-blur-xl p-3 rounded-2xl border border-slate-800/90 shadow-2xl flex items-center gap-2 overflow-x-auto z-20">
             <span class="text-xs font-bold text-slate-400 pl-2 whitespace-nowrap">Pin Locations:</span>
             @for (k of mapFilteredKindergartens(); track k.id) {
               <button (click)="selectKindergarten(k)"
@@ -108,16 +100,51 @@ import { Kindergarten } from '../../models/kindergarten.model';
         </div>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    /* Custom Leaflet Dark Mode Tile Adjustments */
+    :host ::ng-deep .leaflet-container {
+      background-color: #0f172a !important;
+      font-family: inherit;
+    }
+    :host ::ng-deep .leaflet-popup-content-wrapper,
+    :host ::ng-deep .leaflet-popup-tip {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155;
+      border-radius: 1rem;
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5);
+    }
+    :host ::ng-deep .leaflet-popup-content {
+      margin: 14px 18px;
+      line-height: 1.5;
+    }
+    :host ::ng-deep .leaflet-container a.leaflet-popup-close-button {
+      color: #94a3b8 !important;
+      padding: 8px;
+    }
+    :host ::ng-deep .leaflet-control-zoom a {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    :host ::ng-deep .leaflet-control-zoom a:hover {
+      background-color: #334155 !important;
+    }
+  `]
 })
-export class MapTabComponent {
+export class MapTabComponent implements AfterViewInit, OnDestroy {
   dataService = inject(DataService);
   router = inject(Router);
-  sanitizer = inject(DomSanitizer);
+
+  @ViewChild('mapContainer') mapContainer!: ElementRef;
 
   regions = ['All', 'North District', 'East Suburbs', 'Downtown'];
   mapSelectedRegion = signal<string>('All');
   selectedKindergarten = signal<Kindergarten | null>(null);
+
+  private map: L.Map | null = null;
+  private markersMap = new Map<string, L.Marker>();
 
   mapFilteredKindergartens = computed(() => {
     const reg = this.mapSelectedRegion();
@@ -125,25 +152,104 @@ export class MapTabComponent {
     return this.dataService.kindergartens().filter((k: Kindergarten) => k.region === reg);
   });
 
-  selectKindergarten(k: Kindergarten) {
-    this.selectedKindergarten.set(k);
+  ngAfterViewInit() {
+    this.initMap();
+
+    // Watch region or filtered kindergartens changes to update markers & view
+    // Using a simple effect or re-rendering markers when filtered list changes
+    // Since computed signals run in reactive contexts, we can trigger update markers in constructor or via effect, or simply watch region changes.
   }
 
-  mapEmbedUrl = computed<SafeResourceUrl>(() => {
-    const k = this.selectedKindergarten();
-    let query = 'kindergarten near me';
-    if (k) {
-      query = encodeURIComponent(`${k.name}, ${k.address}`);
-    } else {
-      const reg = this.mapSelectedRegion();
-      if (reg !== 'All') {
-        query = encodeURIComponent(`kindergarten in ${reg}`);
-      } else {
-        query = encodeURIComponent('kindergarten schools');
+  ngOnDestroy() {
+    if (this.map) {
+      this.map.remove();
+      this.map = null;
+    }
+  }
+
+  initMap() {
+    // Default center (San Francisco area matching mock coordinates)
+    const defaultLat = 37.7749;
+    const defaultLng = -122.4194;
+
+    this.map = L.map(this.mapContainer.nativeElement, {
+      zoomControl: true,
+      attributionControl: false
+    }).setView([defaultLat, defaultLng], 13);
+
+    // OpenStreetMap dark-friendly tiles (CartoDB Dark Matter or standard OSM with dark style)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      subdomains: 'abcd',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(this.map);
+
+    this.updateMarkers();
+  }
+
+  updateMarkers() {
+    if (!this.map) return;
+
+    // Clear existing markers
+    this.markersMap.forEach(marker => marker.remove());
+    this.markersMap.clear();
+
+    const kindergartens = this.mapFilteredKindergartens();
+    if (kindergartens.length === 0) return;
+
+    const bounds = L.latLngBounds([]);
+
+    kindergartens.forEach(k => {
+      const lat = k.lat ?? 37.7749;
+      const lng = k.lng ?? -122.4194;
+      const pos: [number, number] = [lat, lng];
+
+      bounds.extend(pos);
+
+      // Custom HTML Marker Icon
+      const customIcon = L.divIcon({
+        className: 'custom-map-marker',
+        html: `
+          <div style="background: #4f46e5; color: white; padding: 6px 10px; border-radius: 12px; font-weight: 800; font-size: 11px; display: flex; align-items: center; gap: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.4); border: 2px solid #818cf8; white-space: nowrap;">
+            <span>🏫</span><span>${k.name.split(' ')[0]}</span>
+          </div>
+        `,
+        iconSize: [110, 32],
+        iconAnchor: [55, 16]
+      });
+
+      const marker = L.marker(pos, { icon: customIcon }).addTo(this.map!);
+
+      marker.bindPopup(`
+        <div style="font-family: inherit;">
+          <div style="font-weight: 800; font-size: 13px; color: #ffffff; margin-bottom: 4px;">${k.name}</div>
+          <div style="font-size: 11px; color: #94a3b8; margin-bottom: 8px;">📍 ${k.address}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 10px; background: #312e81; color: #c7d2fe; padding: 2px 6px; border-radius: 6px; font-weight: bold;">${k.subscriptionPlan} Plan</span>
+          </div>
+        </div>
+      `);
+
+      marker.on('click', () => {
+        this.selectKindergarten(k);
+      });
+
+      this.markersMap.set(k.id, marker);
+    });
+
+    if (kindergartens.length > 0) {
+      this.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    }
+  }
+
+  selectKindergarten(k: Kindergarten) {
+    this.selectedKindergarten.set(k);
+    if (this.map && k.lat && k.lng) {
+      this.map.setView([k.lat, k.lng], 15, { animate: true });
+      const marker = this.markersMap.get(k.id);
+      if (marker) {
+        marker.openPopup();
       }
     }
-    // Using Google Maps Embed Search API
-    const url = `https://www.google.com/maps/embed/v1/search?key=AIzaSyDxAxbQRGxJ9-9ykqbf8EwS_iyI0lK3ymQ&q=${query}`;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
-  });
+  }
 }

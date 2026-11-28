@@ -9,15 +9,20 @@ import { User } from '../../models/kindergarten.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <header class="bg-slate-950/80 backdrop-blur-xl border-b border-slate-800 text-white sticky top-0 z-50 shadow-2xl transition-all duration-300">
+    <header [ngClass]="{
+             'bg-slate-950/90 border-slate-800 text-white': dataService.currentTheme() === 'dark',
+             'bg-white/90 border-slate-200 text-slate-800': dataService.currentTheme() === 'light',
+             'bg-amber-950/90 border-amber-900 text-amber-100': dataService.currentTheme() === 'sunset',
+             'bg-emerald-950/90 border-emerald-900 text-emerald-100': dataService.currentTheme() === 'forest'
+           }" class="backdrop-blur-xl border-b sticky top-0 z-50 shadow-2xl transition-colors duration-500">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center gap-4">
         <div class="flex items-center space-x-3.5 cursor-pointer group" (click)="activeTabChange.emit('home')">
           <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-2xl shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform duration-300 animate-float">
             🧸
           </div>
           <div>
-            <h1 class="text-xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">KinderGarden Portal</h1>
-            <p class="text-[11px] font-medium text-indigo-300/80 tracking-wide uppercase">Management & Parent Monitoring</p>
+            <h1 class="text-xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">Little Sprouts Kindergarten</h1>
+            <p class="text-[11px] font-medium opacity-80 tracking-wide uppercase">Management & Parent Monitoring</p>
           </div>
         </div>
 
@@ -28,32 +33,34 @@ import { User } from '../../models/kindergarten.model';
                   [class.text-white]="activeTab() === 'home'"
                   [class.shadow-lg]="activeTab() === 'home'"
                   [class.shadow-indigo-600/30]="activeTab() === 'home'"
-                  [class.text-slate-300]="activeTab() !== 'home'"
-                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white">Home</button>
+                  [class.opacity-80]="activeTab() !== 'home'"
+                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100">Home</button>
 
           <button (click)="activeTabChange.emit('map')"
                   [class.bg-indigo-600]="activeTab() === 'map'"
                   [class.text-white]="activeTab() === 'map'"
                   [class.shadow-lg]="activeTab() === 'map'"
                   [class.shadow-indigo-600/30]="activeTab() === 'map'"
-                  [class.text-slate-300]="activeTab() !== 'map'"
-                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5"><span>📍</span> Map</button>
+                  [class.opacity-80]="activeTab() !== 'map'"
+                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>📍</span> Map</button>
 
           <button (click)="activeTabChange.emit('calendar')"
                   [class.bg-indigo-600]="activeTab() === 'calendar'"
                   [class.text-white]="activeTab() === 'calendar'"
                   [class.shadow-lg]="activeTab() === 'calendar'"
                   [class.shadow-indigo-600/30]="activeTab() === 'calendar'"
-                  [class.text-slate-300]="activeTab() !== 'calendar'"
-                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5"><span>📅</span> Schedule</button>
+                  [class.opacity-80]="activeTab() !== 'calendar'"
+                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>📅</span> Schedule</button>
 
-          <button (click)="activeTabChange.emit('payments')"
-                  [class.bg-indigo-600]="activeTab() === 'payments'"
-                  [class.text-white]="activeTab() === 'payments'"
-                  [class.shadow-lg]="activeTab() === 'payments'"
-                  [class.shadow-indigo-600/30]="activeTab() === 'payments'"
-                  [class.text-slate-300]="activeTab() !== 'payments'"
-                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5"><span>💳</span> Payments</button>
+          @if (dataService.currentUser()) {
+            <button (click)="activeTabChange.emit('payments')"
+                    [class.bg-indigo-600]="activeTab() === 'payments'"
+                    [class.text-white]="activeTab() === 'payments'"
+                    [class.shadow-lg]="activeTab() === 'payments'"
+                    [class.shadow-indigo-600/30]="activeTab() === 'payments'"
+                    [class.opacity-80]="activeTab() !== 'payments'"
+                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>💳</span> Payments & Subscriptions</button>
+          }
 
           @if (dataService.currentUser().role === 'owner') {
             <button (click)="activeTabChange.emit('post-kindergarten')"
@@ -62,8 +69,8 @@ import { User } from '../../models/kindergarten.model';
                     [class.to-purple-600]="true"
                     [class.text-white]="activeTab() === 'post-kindergarten'"
                     [class.shadow-lg]="activeTab() === 'post-kindergarten'"
-                    [class.text-slate-300]="activeTab() !== 'post-kindergarten'"
-                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5 border border-indigo-500/40"><span>➕</span> Post</button>
+                    [class.opacity-90]="activeTab() !== 'post-kindergarten'"
+                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5 border border-indigo-500/40"><span>➕</span> Post</button>
           }
 
           @if (dataService.currentUser().role === 'admin') {
@@ -73,8 +80,8 @@ import { User } from '../../models/kindergarten.model';
                     [class.to-pink-600]="true"
                     [class.text-white]="activeTab() === 'admin'"
                     [class.shadow-lg]="activeTab() === 'admin'"
-                    [class.text-slate-300]="activeTab() !== 'admin'"
-                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5 border border-purple-500/40"><span>⚙️</span> Admin</button>
+                    [class.opacity-90]="activeTab() !== 'admin'"
+                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5 border border-purple-500/40"><span>⚙️</span> Admin</button>
           }
 
           <button (click)="activeTabChange.emit('register')"
@@ -82,20 +89,49 @@ import { User } from '../../models/kindergarten.model';
                   [class.text-white]="activeTab() === 'register'"
                   [class.shadow-lg]="activeTab() === 'register'"
                   [class.shadow-emerald-600/30]="activeTab() === 'register'"
-                  [class.text-slate-300]="activeTab() !== 'register'"
-                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:bg-slate-800 hover:text-white flex items-center gap-1.5 border border-emerald-500/40"><span>📝</span> Register</button>
+                  [class.opacity-90]="activeTab() !== 'register'"
+                  class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5 border border-emerald-500/40"><span>📝</span> Register</button>
         </nav>
 
-        <!-- Current User Switcher for Testing -->
-        <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700/80 px-3.5 py-2 rounded-xl text-xs shadow-inner">
-          <span class="text-indigo-400 font-bold">👤 Role:</span>
-          <select [ngModel]="dataService.currentUser().id"
-                  (ngModelChange)="onSwitchUser(dataService.users().find(u => u.id === $event)!)"
-                  class="bg-slate-950 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 outline-none font-medium focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-            @for (u of dataService.users(); track u.id) {
-              <option [value]="u.id">{{ u.name }} ({{ u.role }})</option>
-            }
-          </select>
+        <!-- User Switcher & Theme Selector -->
+        <div class="flex items-center space-x-3">
+          <div [ngClass]="{
+                 'bg-slate-900 border-slate-700': dataService.currentTheme() === 'dark',
+                 'bg-slate-100 border-slate-200': dataService.currentTheme() === 'light',
+                 'bg-amber-900 border-amber-800 text-amber-100': dataService.currentTheme() === 'sunset',
+                 'bg-emerald-900 border-emerald-800 text-emerald-100': dataService.currentTheme() === 'forest'
+               }" class="flex items-center space-x-2 border px-3 py-2 rounded-xl text-xs shadow-inner">
+            <span class="font-bold opacity-90">🎨 Theme:</span>
+            <select [ngModel]="dataService.currentTheme()"
+                    (ngModelChange)="dataService.setTheme($event)"
+                    class="bg-transparent border-none outline-none font-medium cursor-pointer">
+              <option value="dark" class="bg-slate-900 text-white">🌑 Dark Mode</option>
+              <option value="light" class="bg-white text-slate-900">☀️ Light Mode</option>
+              <option value="sunset" class="bg-amber-950 text-amber-100">🌅 Sunset Glow</option>
+              <option value="forest" class="bg-emerald-950 text-emerald-100">🌲 Forest Sage</option>
+            </select>
+          </div>
+
+          <div [ngClass]="{
+                 'bg-slate-900 border-slate-700': dataService.currentTheme() === 'dark',
+                 'bg-slate-100 border-slate-200': dataService.currentTheme() === 'light',
+                 'bg-amber-900 border-amber-800 text-amber-100': dataService.currentTheme() === 'sunset',
+                 'bg-emerald-900 border-emerald-800 text-emerald-100': dataService.currentTheme() === 'forest'
+               }" class="flex items-center space-x-2 border px-3.5 py-2 rounded-xl text-xs shadow-inner">
+            <span class="font-bold opacity-90">👤 Role:</span>
+            <select [ngModel]="dataService.currentUser().id"
+                    (ngModelChange)="onSwitchUser(dataService.users().find(u => u.id === $event)!)"
+                    class="bg-transparent border-none outline-none font-medium cursor-pointer">
+              @for (u of dataService.users(); track u.id) {
+                <option [value]="u.id" [ngClass]="{
+                  'bg-slate-900 text-white': dataService.currentTheme() === 'dark',
+                  'bg-white text-slate-900': dataService.currentTheme() === 'light',
+                  'bg-amber-950 text-amber-100': dataService.currentTheme() === 'sunset',
+                  'bg-emerald-950 text-emerald-100': dataService.currentTheme() === 'forest'
+                }">{{ u.name }} ({{ u.role }})</option>
+              }
+            </select>
+          </div>
         </div>
       </div>
     </header>

@@ -1,4 +1,4 @@
-import { Component, output, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -34,7 +34,7 @@ import { Kindergarten } from '../../models/kindergarten.model';
         <div class="flex flex-wrap items-center gap-4 w-full sm:w-auto">
           <div class="w-full sm:w-48">
             <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Region</label>
-            <select [(ngModel)]="selectedRegion" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+            <select [(ngModel)]="selectedRegion" (ngModelChange)="currentPage.set(1)" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
               @for (r of regions; track r) {
                 <option [value]="r">{{ r }}</option>
               }
@@ -42,7 +42,7 @@ import { Kindergarten } from '../../models/kindergarten.model';
           </div>
           <div class="w-full sm:w-48">
             <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Subscription Tier</label>
-            <select [(ngModel)]="selectedSubscription" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+            <select [(ngModel)]="selectedSubscription" (ngModelChange)="currentPage.set(1)" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
               @for (s of subscriptions; track s) {
                 <option [value]="s">{{ s }}</option>
               }
@@ -50,13 +50,13 @@ import { Kindergarten } from '../../models/kindergarten.model';
           </div>
         </div>
         <div class="text-sm font-medium text-slate-400 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-800">
-          Showing <span class="font-black text-indigo-400">{{ filteredKindergartens().length }}</span> kindergartens
+          Showing <span class="font-black text-indigo-400">{{ paginatedKindergartens().length }}</span> of <span class="font-black text-indigo-400">{{ filteredKindergartens().length }}</span> kindergartens
         </div>
       </div>
 
       <!-- Kindergarten Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @for (k of filteredKindergartens(); track k.id) {
+        @for (k of paginatedKindergartens(); track k.id) {
           <div class="bg-slate-900/90 backdrop-blur-xl rounded-3xl shadow-xl border border-slate-800 overflow-hidden hover:border-indigo-500/50 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 hover:-translate-y-1 flex flex-col group">
             <div class="relative h-52 bg-slate-950 overflow-hidden">
               <img [src]="k.photoUrl" [alt]="k.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90">
@@ -84,9 +84,21 @@ import { Kindergarten } from '../../models/kindergarten.model';
                 </div>
               </div>
 
-              <div class="pt-4 border-t border-slate-800/80 flex justify-between items-center gap-3">
-                <button (click)="router.navigate(['/calendar'])" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition flex items-center gap-1">View Schedule 📅</button>
-                <button (click)="router.navigate(['/payments'])" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs px-4 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:scale-105 active:scale-95">Pay Subscription 💳</button>
+              <!-- Subscription Pricing Badges -->
+              <div class="grid grid-cols-2 gap-2 p-3 bg-slate-950 rounded-2xl border border-slate-800 text-xs">
+                <div>
+                  <span class="text-slate-400 block text-[10px] uppercase font-bold">Monthly</span>
+                  <span class="text-white font-black text-sm">\${{ getMonthlyPrice(k.subscriptionPlan) }} <span class="text-[10px] font-normal text-slate-400">/mo</span></span>
+                </div>
+                <div class="text-right">
+                  <span class="text-indigo-400 block text-[10px] uppercase font-bold">Annual (15% off)</span>
+                  <span class="text-emerald-400 font-black text-sm">\${{ getAnnualPrice(k.subscriptionPlan) }} <span class="text-[10px] font-normal text-slate-400">/yr</span></span>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-800/80 flex justify-between items-center gap-2">
+                <button (click)="router.navigate(['/calendar'])" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition flex items-center gap-1">Schedule 📅</button>
+                <button (click)="router.navigate(['/payments'])" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs px-3.5 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-600/20 transition-all hover:scale-105 active:scale-95">Pay / Register 💳</button>
               </div>
             </div>
           </div>
@@ -98,6 +110,45 @@ import { Kindergarten } from '../../models/kindergarten.model';
           </div>
         }
       </div>
+
+      <!-- Pagination Controls -->
+      @if (totalPages() > 1) {
+        <div class="bg-slate-900/80 backdrop-blur-xl px-6 py-4 rounded-2xl border border-slate-800 flex items-center justify-between shadow-xl">
+          <div class="text-xs font-semibold text-slate-400">
+            Page <span class="text-indigo-400 font-bold">{{ currentPage() }}</span> of <span class="text-indigo-400 font-bold">{{ totalPages() }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button (click)="prevPage()"
+                    [disabled]="currentPage() === 1"
+                    [class.opacity-50]="currentPage() === 1"
+                    [class.cursor-not-allowed]="currentPage() === 1"
+                    class="px-4 py-2 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-bold text-slate-200 hover:border-indigo-500 transition shadow-md">
+              ← Previous
+            </button>
+
+            <div class="flex items-center gap-1.5 px-2">
+              @for (p of totalPagesArray(); track p) {
+                <button (click)="setPage(p)"
+                        [class.bg-indigo-600]="currentPage() === p"
+                        [class.text-white]="currentPage() === p"
+                        [class.bg-slate-950]="currentPage() !== p"
+                        [class.text-slate-300]="currentPage() !== p"
+                        class="w-9 h-9 rounded-xl text-xs font-bold border border-slate-700/80 hover:border-indigo-500 transition shadow-md flex items-center justify-center">
+                  {{ p }}
+                </button>
+              }
+            </div>
+
+            <button (click)="nextPage()"
+                    [disabled]="currentPage() === totalPages()"
+                    [class.opacity-50]="currentPage() === totalPages()"
+                    [class.cursor-not-allowed]="currentPage() === totalPages()"
+                    class="px-4 py-2 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-bold text-slate-200 hover:border-indigo-500 transition shadow-md">
+              Next →
+            </button>
+          </div>
+        </div>
+      }
     </div>
   `
 })
@@ -107,6 +158,8 @@ export class HomeTabComponent {
 
   selectedRegion = signal<string>('All');
   selectedSubscription = signal<string>('All');
+  currentPage = signal<number>(1);
+  pageSize = 6; // 6 kindergartens per page
 
   regions = ['All', 'North District', 'East Suburbs', 'Downtown'];
   subscriptions = ['All', 'Basic', 'Standard', 'Premium'];
@@ -120,4 +173,50 @@ export class HomeTabComponent {
       return matchRegion && matchSub;
     });
   });
+
+  totalPages = computed(() => {
+    const total = this.filteredKindergartens().length;
+    return Math.max(1, Math.ceil(total / this.pageSize));
+  });
+
+  totalPagesArray = computed(() => {
+    const count = this.totalPages();
+    return Array.from({ length: count }, (_, i) => i + 1);
+  });
+
+  paginatedKindergartens = computed(() => {
+    const list = this.filteredKindergartens();
+    const page = this.currentPage();
+    const start = (page - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  });
+
+  getMonthlyPrice(plan: string): number {
+    if (plan === 'Basic') return 200;
+    if (plan === 'Standard') return 350;
+    return 500; // Premium
+  }
+
+  getAnnualPrice(plan: string): number {
+    const monthly = this.getMonthlyPrice(plan);
+    return Math.round(monthly * 12 * 0.85);
+  }
+
+  setPage(page: number) {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  prevPage() {
+    if (this.currentPage() > 1) {
+      this.currentPage.update(p => p - 1);
+    }
+  }
+
+  nextPage() {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update(p => p + 1);
+    }
+  }
 }

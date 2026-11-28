@@ -51,3 +51,4 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .vercel
+package-lock.json

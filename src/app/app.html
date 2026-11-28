@@ -1,4 +1,9 @@
-<div class="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white pb-16">
+<div [ngClass]="{
+       'bg-slate-900 text-slate-100': dataService.currentTheme() === 'dark',
+       'bg-slate-50 text-slate-900': dataService.currentTheme() === 'light',
+       'bg-amber-950 text-amber-100': dataService.currentTheme() === 'sunset',
+       'bg-emerald-950 text-emerald-100': dataService.currentTheme() === 'forest'
+     }" class="min-h-screen font-sans selection:bg-indigo-500 selection:text-white pb-16 transition-colors duration-500">
   <!-- Ambient background glow elements -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
     <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl animate-pulse-subtle"></div>
