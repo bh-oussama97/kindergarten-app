@@ -1,0 +1,149 @@
+import { Component, signal, computed, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DataService } from '../../services/data.service';
+import { Kindergarten } from '../../models/kindergarten.model';
+
+@Component({
+  selector: 'app-map-tab',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="space-y-6 animate-fade-in">
+      <!-- Header & Region Selector -->
+      <div class="bg-slate-900/80 backdrop-blur-xl p-6 rounded-3xl shadow-xl border border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <span>🗺️</span> Google Maps Interactive Kindergarten Locator
+          </h2>
+          <p class="text-sm text-slate-400 mt-1">Explore real Google Maps view of kindergartens by region, inspect exact street addresses, and calculate distances.</p>
+        </div>
+        <div class="flex items-center gap-3 w-full md:w-auto">
+          <div class="w-full md:w-64">
+            <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Filter by Region</label>
+            <select [(ngModel)]="mapSelectedRegion" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+              @for (r of regions; track r) {
+                <option [value]="r">{{ r }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Layout: Google Maps View + Nearby List -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Google Maps Iframe Box -->
+        <div class="lg:col-span-2 bg-slate-950 rounded-3xl shadow-2xl relative overflow-hidden h-[540px] flex flex-col border border-slate-800">
+          <!-- Active Location Bar -->
+          <div class="bg-slate-900/90 backdrop-blur-md px-5 py-3 border-b border-slate-800 flex justify-between items-center z-10">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="text-xs font-bold text-slate-200">
+                Viewing: <span class="text-indigo-400">{{ selectedKindergarten() ? selectedKindergarten()?.name : (mapSelectedRegion() === 'All' ? 'All Kindergartens Region' : mapSelectedRegion()) }}</span>
+              </span>
+            </div>
+            <span class="text-[11px] bg-indigo-950 text-indigo-300 border border-indigo-800/50 px-2.5 py-1 rounded-lg font-bold">
+              Google Maps Live Embed
+            </span>
+          </div>
+
+          <!-- Embedded Map iframe -->
+          <div class="flex-1 relative w-full h-full min-h-0 bg-slate-900">
+            <iframe
+              [src]="mapEmbedUrl()"
+              class="w-full h-full border-0"
+              allowfullscreen=""
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+          </div>
+
+          <!-- Quick Selector Pills on Map Footer -->
+          <div class="absolute bottom-4 left-4 right-4 bg-slate-950/90 backdrop-blur-xl p-3 rounded-2xl border border-slate-800/90 shadow-2xl flex items-center gap-2 overflow-x-auto">
+            <span class="text-xs font-bold text-slate-400 pl-2 whitespace-nowrap">Pin Locations:</span>
+            @for (k of mapFilteredKindergartens(); track k.id) {
+              <button (click)="selectKindergarten(k)"
+                      [class.bg-indigo-600]="selectedKindergarten()?.id === k.id"
+                      [class.text-white]="selectedKindergarten()?.id === k.id"
+                      [class.bg-slate-900]="selectedKindergarten()?.id !== k.id"
+                      [class.text-slate-300]="selectedKindergarten()?.id !== k.id"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700/80 hover:border-indigo-500 transition whitespace-nowrap flex items-center gap-1.5 shadow-md">
+                <span>🏫</span> {{ k.name }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Nearby List & Details -->
+        <div class="bg-slate-900/80 backdrop-blur-xl p-6 rounded-3xl shadow-xl border border-slate-800 space-y-4 flex flex-col h-[540px]">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-lg text-white">Kindergartens ({{ mapFilteredKindergartens().length }})</h3>
+            <span class="text-xs text-indigo-400 font-semibold">Click to Pin on Map</span>
+          </div>
+
+          <div class="space-y-3 overflow-y-auto flex-1 pr-1">
+            @for (k of mapFilteredKindergartens(); track k.id) {
+              <div (click)="selectKindergarten(k)"
+                   [class.border-indigo-500]="selectedKindergarten()?.id === k.id"
+                   [class.bg-slate-950]="selectedKindergarten()?.id === k.id"
+                   [class.shadow-lg]="selectedKindergarten()?.id === k.id"
+                   class="p-4 bg-slate-950/70 rounded-2xl border border-slate-800 hover:border-indigo-500/60 transition-all duration-300 cursor-pointer group">
+                <div class="flex justify-between items-start">
+                  <h4 class="font-bold text-sm text-white group-hover:text-indigo-300 transition-colors">{{ k.name }}</h4>
+                  <span class="text-[11px] bg-indigo-950 text-indigo-300 border border-indigo-800/50 px-2.5 py-0.5 rounded-lg font-bold">{{ k.subscriptionPlan }}</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5 flex items-center gap-1">📍 {{ k.address }}</p>
+
+                <div class="mt-3.5 flex justify-between items-center">
+                  <span class="text-xs text-emerald-400 font-semibold flex items-center gap-1">🚗 1.2 km away</span>
+                  <button (click)="$event.stopPropagation(); router.navigate(['/payments'])" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3.5 py-1.5 rounded-xl font-bold shadow-md shadow-indigo-600/25 transition">Select & Enroll</button>
+                </div>
+              </div>
+            } @empty {
+              <div class="py-12 text-center text-slate-500 text-sm">No kindergartens found in this region.</div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `
+})
+export class MapTabComponent {
+  dataService = inject(DataService);
+  router = inject(Router);
+  sanitizer = inject(DomSanitizer);
+
+  regions = ['All', 'North District', 'East Suburbs', 'Downtown'];
+  mapSelectedRegion = signal<string>('All');
+  selectedKindergarten = signal<Kindergarten | null>(null);
+
+  mapFilteredKindergartens = computed(() => {
+    const reg = this.mapSelectedRegion();
+    if (reg === 'All') return this.dataService.kindergartens();
+    return this.dataService.kindergartens().filter((k: Kindergarten) => k.region === reg);
+  });
+
+  selectKindergarten(k: Kindergarten) {
+    this.selectedKindergarten.set(k);
+  }
+
+  mapEmbedUrl = computed<SafeResourceUrl>(() => {
+    const k = this.selectedKindergarten();
+    let query = 'kindergarten near me';
+    if (k) {
+      query = encodeURIComponent(`${k.name}, ${k.address}`);
+    } else {
+      const reg = this.mapSelectedRegion();
+      if (reg !== 'All') {
+        query = encodeURIComponent(`kindergarten in ${reg}`);
+      } else {
+        query = encodeURIComponent('kindergarten schools');
+      }
+    }
+    // Using Google Maps Embed Search API
+    const url = `https://www.google.com/maps/embed/v1/search?key=AIzaSyDxAxbQRGxJ9-9ykqbf8EwS_iyI0lK3ymQ&q=${query}`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
+}

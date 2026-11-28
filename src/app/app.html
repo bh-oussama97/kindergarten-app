@@ -1,0 +1,16 @@
+<div class="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white pb-16">
+  <!-- Ambient background glow elements -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl animate-pulse-subtle"></div>
+    <div class="absolute top-1/3 -right-40 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl animate-pulse-subtle" style="animation-delay: 1.5s;"></div>
+    <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl animate-pulse-subtle" style="animation-delay: 3s;"></div>
+  </div>
+
+  <!-- Top Header Component -->
+  <app-header [activeTab]="activeTab()" (activeTabChange)="setActiveTab($event)"></app-header>
+
+  <!-- Main Content Area with Router Outlet -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10 transition-all duration-300">
+    <router-outlet></router-outlet>
+  </main>
+</div>
