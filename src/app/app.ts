@@ -33,8 +33,9 @@ export class App {
     if (url.includes('calendar')) return 'calendar';
     if (url.includes('payments')) return 'payments';
     if (url.includes('post-kindergarten')) return 'post-kindergarten';
-    if (url.includes('admin')) return 'admin';
+    if (url.includes('users')) return 'users';
     if (url.includes('register')) return 'register';
+    if (url.includes('login')) return 'login';
     return 'home';
   }
 }

@@ -3,13 +3,41 @@
        'bg-slate-50 text-slate-900': dataService.currentTheme() === 'light',
        'bg-amber-950 text-amber-100': dataService.currentTheme() === 'sunset',
        'bg-emerald-950 text-emerald-100': dataService.currentTheme() === 'forest'
-     }" class="min-h-screen font-sans selection:bg-indigo-500 selection:text-white pb-16 transition-colors duration-500">
+     }" class="min-h-screen font-sans selection:bg-indigo-500 selection:text-white pb-16 transition-colors duration-500 relative">
   <!-- Ambient background glow elements -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
     <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl animate-pulse-subtle"></div>
     <div class="absolute top-1/3 -right-40 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl animate-pulse-subtle" style="animation-delay: 1.5s;"></div>
     <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl animate-pulse-subtle" style="animation-delay: 3s;"></div>
   </div>
+
+  <!-- Global Toast Alert Banner -->
+  @if (dataService.toastMessage()) {
+    <div class="fixed bottom-6 right-6 z-50 max-w-md w-full animate-bounce-short">
+      <div [ngClass]="{
+             'bg-red-950/95 border-red-500/50 text-red-200': dataService.toastType() === 'error',
+             'bg-emerald-950/95 border-emerald-500/50 text-emerald-200': dataService.toastType() === 'success',
+             'bg-indigo-950/95 border-indigo-500/50 text-indigo-200': dataService.toastType() === 'info'
+           }" class="backdrop-blur-xl p-4 rounded-2xl shadow-2xl border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">
+            @if (dataService.toastType() === 'error') { ⚠️ }
+            @else if (dataService.toastType() === 'success') { ✅ }
+            @else { ℹ️ }
+          </span>
+          <div>
+            <h5 class="text-xs font-black uppercase tracking-wider opacity-80">
+              @if (dataService.toastType() === 'error') { Backend Error }
+              @else if (dataService.toastType() === 'success') { Success }
+              @else { System Notification }
+            </h5>
+            <p class="text-sm font-semibold mt-0.5 whitespace-pre-line">{{ dataService.toastMessage() }}</p>
+          </div>
+        </div>
+        <button (click)="dataService.toastMessage.set(null)" class="text-slate-400 hover:text-white p-1 rounded-lg transition font-bold text-lg">×</button>
+      </div>
+    </div>
+  }
 
   <!-- Top Header Component -->
   <app-header [activeTab]="activeTab()" (activeTabChange)="setActiveTab($event)"></app-header>

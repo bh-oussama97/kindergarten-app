@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DataService } from '../../services/data.service';
+import { AuthService } from '../../services/auth.service';
 import { User } from '../../models/kindergarten.model';
 
 @Component({
@@ -19,6 +20,9 @@ import { User } from '../../models/kindergarten.model';
       @if (regSuccessMsg) {
         <div class="p-4 bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-2xl text-sm font-medium animate-pulse">{{ regSuccessMsg }}</div>
       }
+      @if (regErrorMsg) {
+        <div class="p-4 bg-red-500/20 border border-red-500/30 text-red-300 rounded-2xl text-sm font-medium">{{ regErrorMsg }}</div>
+      }
 
       <form (submit)="onRegister($event)" class="space-y-4">
         <div>
@@ -29,6 +33,11 @@ import { User } from '../../models/kindergarten.model';
         <div>
           <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Email Address</label>
           <input [(ngModel)]="regEmail" name="regEmail" type="email" placeholder="e.g. sarah@example.com" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Password</label>
+          <input [(ngModel)]="regPassword" name="regPassword" type="password" placeholder="••••••••" class="w-full bg-slate-950 text-slate-200 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500" required>
         </div>
 
         <div>
@@ -63,33 +72,69 @@ import { User } from '../../models/kindergarten.model';
 })
 export class RegisterTabComponent {
   dataService = inject(DataService);
+  authService = inject(AuthService);
   router = inject(Router);
 
   regName = '';
   regEmail = '';
+  regPassword = '';
   regRole: 'parent' | 'teacher' | 'owner' = 'parent';
   regRegion = 'North District';
   regChildName = '';
   regSuccessMsg = '';
+  regErrorMsg = '';
 
   onRegister(event: Event) {
     event.preventDefault();
-    if (!this.regName || !this.regEmail) return;
-    const newUser: User = {
-      id: 'u_' + Date.now(),
+    if (!this.regName || !this.regEmail || !this.regPassword) return;
+
+    this.authService.register({
       name: this.regName,
       email: this.regEmail,
+      password: this.regPassword,
       role: this.regRole,
       region: this.regRegion,
-      childName: this.regRole === 'parent' ? this.regChildName : undefined,
-      subscriptionStatus: this.regRole === 'owner' ? 'active' : undefined
-    };
-    this.dataService.addUser(newUser);
-    this.dataService.switchUser(newUser);
-    this.regSuccessMsg = 'Successfully registered and logged in as ' + this.regRole.toUpperCase() + '!';
-    setTimeout(() => {
-      this.regSuccessMsg = '';
-      this.router.navigate(['/home']);
-    }, 1500);
+      childName: this.regRole === 'parent' ? this.regChildName : undefined
+    }).subscribe({
+      next: (response) => {
+        const newUser: User = response.user || {
+          id: 'u_' + Date.now(),
+          name: this.regName,
+          email: this.regEmail,
+          role: this.regRole,
+          region: this.regRegion,
+          childName: this.regRole === 'parent' ? this.regChildName : undefined,
+          subscriptionStatus: this.regRole === 'owner' ? 'active' : undefined
+        };
+        this.dataService.addUser(newUser);
+        this.dataService.switchUser(newUser);
+        this.regSuccessMsg = 'Successfully registered and logged in as ' + this.regRole.toUpperCase() + '!';
+        this.regErrorMsg = '';
+        setTimeout(() => {
+          this.regSuccessMsg = '';
+          this.router.navigate(['/home']);
+        }, 1500);
+      },
+      error: (err) => {
+        // Fallback to local storage if API is offline
+        const newUser: User = {
+          id: 'u_' + Date.now(),
+          name: this.regName,
+          email: this.regEmail,
+          role: this.regRole,
+          region: this.regRegion,
+          childName: this.regRole === 'parent' ? this.regChildName : undefined,
+          subscriptionStatus: this.regRole === 'owner' ? 'active' : undefined
+        };
+        this.dataService.addUser(newUser);
+        this.dataService.switchUser(newUser);
+        this.regSuccessMsg = 'Registered locally (API offline fallback) as ' + this.regRole.toUpperCase() + '!';
+        this.regErrorMsg = '';
+        setTimeout(() => {
+          this.regSuccessMsg = '';
+          this.router.navigate(['/home']);
+        }, 1500);
+      }
+    });
   }
 }
