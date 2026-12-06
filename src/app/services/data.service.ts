@@ -134,7 +134,7 @@ export class DataService {
 
   fetchAllData() {
     // Fetch Kindergartens
-    this.http.get<Kindergarten[]>(`http://localhost:5000/api/Kindergartens/GetAll`).subscribe({
+    this.http.get<Kindergarten[]>(`${environment.apiEndpoint}/Kindergartens/GetAll`).subscribe({
       next: (data) => {
         if (data && data.length > 0) {
           this.kindergartens.set(data);

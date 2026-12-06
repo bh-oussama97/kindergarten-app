@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { DataService } from '../../services/data.service';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 import { Kindergarten } from '../../models/kindergarten.model';
 
 @Component({
@@ -157,7 +157,6 @@ import { Kindergarten } from '../../models/kindergarten.model';
   `
 })
 export class HomeTabComponent implements OnInit {
-  dataService = inject(DataService);
   authService = inject(AuthService);
   router = inject(Router);
   http = inject(HttpClient);
@@ -208,7 +207,7 @@ export class HomeTabComponent implements OnInit {
   }
 
   fetchKindergartens() {
-    this.http.get<Kindergarten[]>('http://localhost:5000/api/Kindergartens').subscribe({
+    this.http.get<Kindergarten[]>(`${environment.apiEndpoint}/Kindergartens`).subscribe({
       next: (data) => {
         console.log("Fetched kindergartens from backend API in HomeTab:", data);
         this.kindergartensList.set(data || []);

@@ -162,7 +162,7 @@ export class MapTabComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   fetchKindergartens() {
-    this.http.get<Kindergarten[]>('http://localhost:5000/api/Kindergartens').subscribe({
+    this.http.get<Kindergarten[]>(`${this.apiUrl}/Kindergartens`).subscribe({
       next: (data) => {
         console.log("Fetched kindergartens from backend API:", data);
         this.kindergartensList.set(data || []);
