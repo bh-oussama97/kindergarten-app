@@ -100,7 +100,7 @@ export class DataService {
   ]);
 
   stripePublishableKey = signal<string>(localStorage.getItem('stripe_pub_key') || 'pk_test_stripe');
-  stripeSecretKey = signal<string>(localStorage.getItem('stripe_sec_key') || 'sk_test_51UhErF2NMj67YX4OC7zW35YkeQp7Nee8E6IVyVCEO3IqP4WTnll8g8SqIdnO3gi5srdDj5OK2H08RWtcJCkmsdds006IgJpUnf');
+  stripeSecretKey = signal<string>(localStorage.getItem('stripe_sec_key') || '');
 
   setStripePublishableKey(key: string) {
     this.stripePublishableKey.set(key);
