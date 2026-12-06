@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
-import { User, Kindergarten, ScheduleItem, PaymentTransaction } from '../models/kindergarten.model';
+import { User, Kindergarten, ScheduleItem, PaymentTransaction, ChildRegistration, Club, KindergartenEvent, EventParticipant } from '../models/kindergarten.model';
 
 @Injectable({
   providedIn: 'root'
@@ -18,23 +18,15 @@ export class DataService {
     { id: 'u4', name: 'Charlie Parent', email: 'parent@kinder.com', role: 'parent', region: 'North District', childName: 'Leo Parent' },
   ]);
 
-  currentUser = signal<User>({ id: 'u4', name: 'Charlie Parent', email: 'parent@kinder.com', role: 'parent', region: 'North District', childName: 'Leo Parent' });
-
-  kindergartens = signal<Kindergarten[]>([
-    {
-      id: 'k1',
-      name: 'Sunshine Little Stars Kinder',
-      region: 'North District',
-      address: '123 Sunshine Blvd, North District',
-      subscriptionPlan: 'Premium',
-      photoUrl: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80',
-      description: 'A vibrant kindergarten focusing on Montessori learning, arts, and outdoor play.',
-      activities: ['Drawing & Painting', 'Music & Rhythm', 'Outdoor Playground', 'Early Math'],
-      ownerId: 'u2',
-      lat: 37.7749,
-      lng: -122.4194
+  currentUser = signal<User | null>((() => {
+    const userStr = localStorage.getItem('current_user');
+    if (userStr) {
+      try { return JSON.parse(userStr); } catch { return null; }
     }
-  ]);
+    return null;
+  })());
+
+  kindergartens = signal<Kindergarten[]>([]);
 
   schedules = signal<ScheduleItem[]>([
     {
@@ -62,6 +54,66 @@ export class DataService {
     }
   ]);
 
+  childRegistrations = signal<ChildRegistration[]>([
+    {
+      id: 'cr1',
+      childName: 'Leo Parent',
+      parentId: 'u4',
+      kindergartenId: 'k1',
+      plan: 'Premium',
+      status: 'Enrolled',
+      registrationDate: '2026-11-01'
+    }
+  ]);
+
+  clubs = signal<Club[]>([
+    {
+      id: 'cl1',
+      kindergartenId: 'k1',
+      name: 'Little Mozart Music Club',
+      description: 'Introduce children to rhythm and elementary musical instruments.',
+      schedule: 'Every Tuesday 14:00',
+      category: 'Arts & Music',
+      instructor: 'Bob Teacher'
+    }
+  ]);
+
+  events = signal<KindergartenEvent[]>([
+    {
+      id: 'ev1',
+      kindergartenId: 'k1',
+      title: 'December Winter Wonderland Gala',
+      description: 'Annual festive celebration with games, songs, and gifts.',
+      eventDate: '2026-12-20',
+      month: 'December 2026'
+    }
+  ]);
+
+  eventParticipants = signal<EventParticipant[]>([
+    {
+      id: 'ep1',
+      eventId: 'ev1',
+      childName: 'Leo Parent',
+      parentId: 'u4',
+      registrationDate: '2026-11-02'
+    }
+  ]);
+
+  stripePublishableKey = signal<string>(localStorage.getItem('stripe_pub_key') || 'pk_test_stripe');
+  stripeSecretKey = signal<string>(localStorage.getItem('stripe_sec_key') || 'sk_test_51UhErF2NMj67YX4OC7zW35YkeQp7Nee8E6IVyVCEO3IqP4WTnll8g8SqIdnO3gi5srdDj5OK2H08RWtcJCkmsdds006IgJpUnf');
+
+  setStripePublishableKey(key: string) {
+    this.stripePublishableKey.set(key);
+    localStorage.setItem('stripe_pub_key', key);
+    this.showToast('Stripe Publishable Key updated successfully!', 'success');
+  }
+
+  setStripeSecretKey(secret: string) {
+    this.stripeSecretKey.set(secret);
+    localStorage.setItem('stripe_sec_key', secret);
+    this.showToast('Stripe Secret Key configured successfully!', 'success');
+  }
+
   currentTheme = signal<'dark' | 'light' | 'sunset' | 'forest'>('dark');
   toastMessage = signal<string | null>(null);
   toastType = signal<'success' | 'error' | 'info'>('info');
@@ -82,7 +134,7 @@ export class DataService {
 
   fetchAllData() {
     // Fetch Kindergartens
-    this.http.get<Kindergarten[]>(`${this.apiUrl}/kindergartens`).subscribe({
+    this.http.get<Kindergarten[]>(`http://localhost:5000/api/Kindergartens/GetAll`).subscribe({
       next: (data) => {
         if (data && data.length > 0) {
           this.kindergartens.set(data);
@@ -127,6 +179,7 @@ export class DataService {
   }
 
   switchUser(user: User) {
+    localStorage.setItem('current_user', JSON.stringify(user));
     this.currentUser.set(user);
   }
 
@@ -192,5 +245,35 @@ export class DataService {
         this.payments.update(list => [p, ...list]);
       }
     });
+  }
+
+  registerChild(reg: ChildRegistration) {
+    this.childRegistrations.update(list => [reg, ...list]);
+    this.showToast(`Successfully registered ${reg.childName}!`, 'success');
+  }
+
+  addClub(club: Club) {
+    this.clubs.update(list => [club, ...list]);
+    this.showToast(`Club "${club.name}" created successfully!`, 'success');
+  }
+
+  deleteClub(id: string) {
+    this.clubs.update(list => list.filter(c => c.id !== id));
+    this.showToast('Club removed successfully.', 'info');
+  }
+
+  addEvent(event: KindergartenEvent) {
+    this.events.update(list => [event, ...list]);
+    this.showToast(`Monthly event "${event.title}" scheduled successfully!`, 'success');
+  }
+
+  deleteEvent(id: string) {
+    this.events.update(list => list.filter(e => e.id !== id));
+    this.showToast('Event removed successfully.', 'info');
+  }
+
+  registerForEvent(participant: EventParticipant) {
+    this.eventParticipants.update(list => [participant, ...list]);
+    this.showToast(`Registered ${participant.childName} for the monthly event!`, 'success');
   }
 }

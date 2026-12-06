@@ -31,16 +31,53 @@ export interface ScheduleItem {
   timeSlot: string; // e.g. "08:00 - 09:00"
   activityName: string;
   description: string;
-  teacherName: string;
+  teacherName: string | undefined;
 }
 
 export interface PaymentTransaction {
   id: string;
-  parentId: string;
+  parentId: string | undefined;
   childName: string;
   kindergartenName: string;
   amount: number;
   date: string;
   status: 'Paid' | 'Pending';
   stripePaymentId: string;
+}
+
+export interface ChildRegistration {
+  id: string;
+  childName: string;
+  parentId: string;
+  kindergartenId: string;
+  plan: 'Basic' | 'Standard' | 'Premium';
+  status: 'Enrolled' | 'Pending';
+  registrationDate: string;
+}
+
+export interface Club {
+  id: string;
+  kindergartenId: string;
+  name: string;
+  description: string;
+  schedule: string;
+  category: string;
+  instructor: string;
+}
+
+export interface KindergartenEvent {
+  id: string;
+  kindergartenId: string;
+  title: string;
+  description: string;
+  eventDate: string; // e.g. "2026-12-15" (Once a month)
+  month: string; // e.g. "December 2026"
+}
+
+export interface EventParticipant {
+  id: string;
+  eventId: string;
+  childName: string;
+  parentId: string;
+  registrationDate: string;
 }

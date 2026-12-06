@@ -5,6 +5,7 @@ import { HomeTabComponent } from './components/home-tab/home-tab.component';
 import { MapTabComponent } from './components/map-tab/map-tab.component';
 import { CalendarTabComponent } from './components/calendar-tab/calendar-tab.component';
 import { PaymentsTabComponent } from './components/payments-tab/payments-tab.component';
+import { ClubsEventsTabComponent } from './components/clubs-events-tab/clubs-events-tab.component';
 import { PostKindergartenTabComponent } from './components/post-kindergarten-tab/post-kindergarten-tab.component';
 import { AdminTabComponent } from './components/admin-tab/admin-tab.component';
 import { RegisterTabComponent } from './components/register-tab/register-tab.component';
@@ -20,7 +21,6 @@ const roleGuard = (allowedRoles: string[]) => {
     if (user && allowedRoles.includes(user.role)) {
       return true;
     }
-    alert(`Access Denied! Requires one of roles: ${allowedRoles.join(', ')}. Current role is '${user?.role || 'none'}'.`);
     return router.parseUrl('/home');
   };
 };
@@ -38,6 +38,10 @@ export const routes: Routes = [
     path: 'payments',
     component: PaymentsTabComponent,
     canActivate: [roleGuard(['parent', 'owner', 'admin'])]
+  },
+  {
+    path: 'clubs',
+    component: ClubsEventsTabComponent
   },
   {
     path: 'post-kindergarten',

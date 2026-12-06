@@ -32,6 +32,7 @@ export class App {
     if (url.includes('map')) return 'map';
     if (url.includes('calendar')) return 'calendar';
     if (url.includes('payments')) return 'payments';
+    if (url.includes('clubs')) return 'clubs';
     if (url.includes('post-kindergarten')) return 'post-kindergarten';
     if (url.includes('users')) return 'users';
     if (url.includes('register')) return 'register';

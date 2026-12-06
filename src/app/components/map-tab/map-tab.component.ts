@@ -1,8 +1,9 @@
-import { Component, signal, computed, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { DataService } from '../../services/data.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { Kindergarten } from '../../models/kindergarten.model';
 import * as L from 'leaflet';
 
@@ -102,7 +103,6 @@ import * as L from 'leaflet';
     </div>
   `,
   styles: [`
-    /* Custom Leaflet Dark Mode Tile Adjustments */
     :host ::ng-deep .leaflet-container {
       background-color: #0f172a !important;
       font-family: inherit;
@@ -133,9 +133,11 @@ import * as L from 'leaflet';
     }
   `]
 })
-export class MapTabComponent implements AfterViewInit, OnDestroy {
-  dataService = inject(DataService);
+export class MapTabComponent implements OnInit, AfterViewInit, OnDestroy {
   router = inject(Router);
+  http = inject(HttpClient);
+  cdr = inject(ChangeDetectorRef);
+  apiUrl = environment.apiEndpoint;
 
   @ViewChild('mapContainer') mapContainer!: ElementRef;
 
@@ -143,21 +145,38 @@ export class MapTabComponent implements AfterViewInit, OnDestroy {
   mapSelectedRegion = signal<string>('All');
   selectedKindergarten = signal<Kindergarten | null>(null);
 
+  kindergartensList = signal<Kindergarten[]>([]);
+
   private map: L.Map | null = null;
   private markersMap = new Map<string, L.Marker>();
 
   mapFilteredKindergartens = computed(() => {
     const reg = this.mapSelectedRegion();
-    if (reg === 'All') return this.dataService.kindergartens();
-    return this.dataService.kindergartens().filter((k: Kindergarten) => k.region === reg);
+    const list = this.kindergartensList();
+    if (reg === 'All') return list;
+    return list.filter((k: Kindergarten) => k.region === reg);
   });
+
+  ngOnInit() {
+    this.fetchKindergartens();
+  }
+
+  fetchKindergartens() {
+    this.http.get<Kindergarten[]>('http://localhost:5000/api/Kindergartens').subscribe({
+      next: (data) => {
+        console.log("Fetched kindergartens from backend API:", data);
+        this.kindergartensList.set(data || []);
+        this.cdr.detectChanges();
+        this.updateMarkers();
+      },
+      error: (err) => {
+        console.error('Failed to fetch kindergartens from API:', err);
+      }
+    });
+  }
 
   ngAfterViewInit() {
     this.initMap();
-
-    // Watch region or filtered kindergartens changes to update markers & view
-    // Using a simple effect or re-rendering markers when filtered list changes
-    // Since computed signals run in reactive contexts, we can trigger update markers in constructor or via effect, or simply watch region changes.
   }
 
   ngOnDestroy() {
@@ -168,7 +187,6 @@ export class MapTabComponent implements AfterViewInit, OnDestroy {
   }
 
   initMap() {
-    // Default center (San Francisco area matching mock coordinates)
     const defaultLat = 37.7749;
     const defaultLng = -122.4194;
 
@@ -177,11 +195,9 @@ export class MapTabComponent implements AfterViewInit, OnDestroy {
       attributionControl: false
     }).setView([defaultLat, defaultLng], 13);
 
-    // OpenStreetMap dark-friendly tiles (CartoDB Dark Matter or standard OSM with dark style)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      subdomains: 'abcd',
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(this.map);
 
     this.updateMarkers();
@@ -190,7 +206,6 @@ export class MapTabComponent implements AfterViewInit, OnDestroy {
   updateMarkers() {
     if (!this.map) return;
 
-    // Clear existing markers
     this.markersMap.forEach(marker => marker.remove());
     this.markersMap.clear();
 
@@ -206,7 +221,6 @@ export class MapTabComponent implements AfterViewInit, OnDestroy {
 
       bounds.extend(pos);
 
-      // Custom HTML Marker Icon
       const customIcon = L.divIcon({
         className: 'custom-map-marker',
         html: `

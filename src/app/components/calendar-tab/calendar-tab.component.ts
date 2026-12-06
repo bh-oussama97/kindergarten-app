@@ -21,15 +21,15 @@ import { ScheduleItem } from '../../models/kindergarten.model';
             <button (click)="viewMode.set('calendar')" [class.bg-indigo-600]="viewMode() === 'calendar'" [class.text-white]="viewMode() === 'calendar'" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 transition">📅 Calendar Grid</button>
             <button (click)="viewMode.set('list')" [class.bg-indigo-600]="viewMode() === 'list'" [class.text-white]="viewMode() === 'list'" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 transition">📋 List View</button>
           </div>
-          @if (dataService.currentUser().role === 'teacher') {
+          @if (dataService.currentUser()?.role === 'teacher') {
             <span class="bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs px-3.5 py-2 rounded-xl font-bold">👩‍🏫 Teacher Mode</span>
           } @else {
-            <span class="bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs px-3.5 py-2 rounded-xl font-bold">👀 Parent: {{ dataService.currentUser().childName || 'Leo Parent' }}</span>
+            <span class="bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs px-3.5 py-2 rounded-xl font-bold">👀 Parent: {{ dataService.currentUser()?.childName || 'Leo Parent' }}</span>
           }
         </div>
       </div>
 
-      @if (dataService.currentUser().role === 'teacher') {
+      @if (dataService.currentUser()?.role === 'teacher') {
         <!-- Teacher Add Schedule Form -->
         <div class="bg-slate-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-3xl shadow-xl border border-slate-800 space-y-5">
           <h3 class="text-lg font-bold text-white flex items-center gap-2"><span>➕</span> Add New Schedule Activity</h3>
@@ -158,7 +158,7 @@ import { ScheduleItem } from '../../models/kindergarten.model';
                     </div>
                   </div>
                 </div>
-                @if (dataService.currentUser().role === 'admin' || dataService.currentUser().role === 'teacher') {
+                @if (dataService.currentUser()?.role === 'admin' || dataService.currentUser()?.role === 'teacher') {
                   <button (click)="dataService.deleteSchedule(s.id)" class="text-red-400 hover:text-red-300 text-xs font-semibold px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-xl transition">Delete</button>
                 }
               </div>
@@ -194,7 +194,7 @@ import { ScheduleItem } from '../../models/kindergarten.model';
                 </div>
                 <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
                   <span class="bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs px-3.5 py-1.5 rounded-full font-bold">Status: Active</span>
-                  @if (dataService.currentUser().role === 'admin' || dataService.currentUser().role === 'teacher') {
+                  @if (dataService.currentUser()?.role === 'admin' || dataService.currentUser()?.role === 'teacher') {
                     <button (click)="dataService.deleteSchedule(s.id)" class="text-red-400 hover:text-red-300 text-xs font-semibold px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-xl transition">Delete</button>
                   }
                 </div>
@@ -354,7 +354,7 @@ export class CalendarTabComponent {
       timeSlot: this.schedTimeSlot,
       activityName: this.schedActivityName,
       description: this.schedDescription,
-      teacherName: this.dataService.currentUser().name
+      teacherName: this.dataService.currentUser()?.name
     };
     this.dataService.addSchedule(item);
     this.schedSuccessMsg = 'Schedule item added successfully!';

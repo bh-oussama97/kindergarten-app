@@ -1,8 +1,10 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { DataService } from '../../services/data.service';
+import { AuthService } from '../../services/auth.service';
 import { Kindergarten } from '../../models/kindergarten.model';
 
 @Component({
@@ -25,7 +27,9 @@ import { Kindergarten } from '../../models/kindergarten.model';
         </div>
         <div class="flex flex-col sm:flex-row gap-3.5 w-full md:w-auto relative z-10">
           <button (click)="router.navigate(['/map'])" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-6 py-3.5 rounded-2xl font-bold shadow-lg backdrop-blur-md transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">View on Map 🗺️</button>
-          <button (click)="router.navigate(['/register'])" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-6 py-3.5 rounded-2xl font-bold shadow-xl shadow-emerald-600/30 transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">Get Started 🚀</button>
+          @if (!isLoggedIn()) {
+            <button (click)="router.navigate(['/register'])" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-6 py-3.5 rounded-2xl font-bold shadow-xl shadow-emerald-600/30 transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">Get Started 🚀</button>
+          }
         </div>
       </div>
 
@@ -152,9 +156,14 @@ import { Kindergarten } from '../../models/kindergarten.model';
     </div>
   `
 })
-export class HomeTabComponent {
+export class HomeTabComponent implements OnInit {
   dataService = inject(DataService);
+  authService = inject(AuthService);
   router = inject(Router);
+  http = inject(HttpClient);
+  cdr = inject(ChangeDetectorRef);
+
+  isLoggedIn = computed(() => !!this.authService.getCurrentUser() || !!this.authService.getToken());
 
   selectedRegion = signal<string>('All');
   selectedSubscription = signal<string>('All');
@@ -164,10 +173,13 @@ export class HomeTabComponent {
   regions = ['All', 'North District', 'East Suburbs', 'Downtown'];
   subscriptions = ['All', 'Basic', 'Standard', 'Premium'];
 
+  kindergartensList = signal<Kindergarten[]>([]);
+
   filteredKindergartens = computed(() => {
     const reg = this.selectedRegion();
     const sub = this.selectedSubscription();
-    return this.dataService.kindergartens().filter((k: Kindergarten) => {
+    const list = this.kindergartensList();
+    return list.filter((k: Kindergarten) => {
       const matchRegion = reg === 'All' || k.region === reg;
       const matchSub = sub === 'All' || k.subscriptionPlan === sub;
       return matchRegion && matchSub;
@@ -190,6 +202,23 @@ export class HomeTabComponent {
     const start = (page - 1) * this.pageSize;
     return list.slice(start, start + this.pageSize);
   });
+
+  ngOnInit() {
+    this.fetchKindergartens();
+  }
+
+  fetchKindergartens() {
+    this.http.get<Kindergarten[]>('http://localhost:5000/api/Kindergartens').subscribe({
+      next: (data) => {
+        console.log("Fetched kindergartens from backend API in HomeTab:", data);
+        this.kindergartensList.set(data || []);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to fetch kindergartens from API in HomeTab:', err);
+      }
+    });
+  }
 
   getMonthlyPrice(plan: string): number {
     if (plan === 'Basic') return 200;

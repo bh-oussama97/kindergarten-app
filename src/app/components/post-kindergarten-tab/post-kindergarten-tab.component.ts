@@ -84,24 +84,24 @@ export class PostKindergartenTabComponent {
   postSuccessMsg = '';
 
   onPostKindergarten(event: Event) {
-    event.preventDefault();
-    if (!this.newKindergartenName || !this.newAddress) return;
-    const k: Kindergarten = {
-      id: 'k_' + Date.now(),
-      name: this.newKindergartenName,
-      region: this.newRegion,
-      address: this.newAddress,
-      subscriptionPlan: this.newSubPlan,
-      photoUrl: this.newPhotoUrl || 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80',
-      description: this.newDescription,
-      activities: this.newActivitiesStr.split(',').map((s: string) => s.trim()).filter(Boolean),
-      ownerId: this.dataService.currentUser().id
-    };
-    this.dataService.addKindergarten(k);
-    this.postSuccessMsg = 'Kindergarten posted successfully!';
-    setTimeout(() => {
-      this.postSuccessMsg = '';
-      this.router.navigate(['/home']);
-    }, 1500);
+    // event.preventDefault();
+    // if (!this.newKindergartenName || !this.newAddress) return;
+    // const k: Kindergarten = {
+    //   id: 'k_' + Date.now(),
+    //   name: this.newKindergartenName,
+    //   region: this.newRegion,
+    //   address: this.newAddress,
+    //   subscriptionPlan: this.newSubPlan,
+    //   photoUrl: this.newPhotoUrl || 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80',
+    //   description: this.newDescription,
+    //   activities: this.newActivitiesStr.split(',').map((s: string) => s.trim()).filter(Boolean),
+    //   ownerId: this.dataService.currentUser().id
+    // };
+    // this.dataService.addKindergarten(k);
+    // this.postSuccessMsg = 'Kindergarten posted successfully!';
+    // setTimeout(() => {
+    //   this.postSuccessMsg = '';
+    //   this.router.navigate(['/home']);
+    // }, 1500);
   }
 }

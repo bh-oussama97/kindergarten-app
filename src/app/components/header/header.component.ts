@@ -44,7 +44,8 @@ import { User } from '../../models/kindergarten.model';
                     [class.opacity-80]="activeTab() !== 'map'"
                     class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>📍</span> Map</button>
 
-            <button (click)="activeTabChange.emit('calendar')"
+            <button *ngIf="dataService.currentUser()"
+                    (click)="activeTabChange.emit('calendar')"
                     [class.bg-indigo-600]="activeTab() === 'calendar'"
                     [class.text-white]="activeTab() === 'calendar'"
                     [class.shadow-lg]="activeTab() === 'calendar'"
@@ -52,17 +53,24 @@ import { User } from '../../models/kindergarten.model';
                     [class.opacity-80]="activeTab() !== 'calendar'"
                     class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>📅</span> Schedule</button>
 
-            @if (dataService.currentUser()) {
-              <button (click)="activeTabChange.emit('payments')"
-                      [class.bg-indigo-600]="activeTab() === 'payments'"
-                      [class.text-white]="activeTab() === 'payments'"
-                      [class.shadow-lg]="activeTab() === 'payments'"
-                      [class.shadow-indigo-600/30]="activeTab() === 'payments'"
-                      [class.opacity-80]="activeTab() !== 'payments'"
-                      class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>💳</span> Payments & Subscriptions</button>
-            }
+            <button *ngIf="dataService.currentUser()"
+                    (click)="activeTabChange.emit('payments')"
+                    [class.bg-indigo-600]="activeTab() === 'payments'"
+                    [class.text-white]="activeTab() === 'payments'"
+                    [class.shadow-lg]="activeTab() === 'payments'"
+                    [class.shadow-indigo-600/30]="activeTab() === 'payments'"
+                    [class.opacity-80]="activeTab() !== 'payments'"
+                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>💳</span> Subscriptions</button>
 
-            @if (dataService.currentUser().role === 'owner') {
+            <button (click)="activeTabChange.emit('clubs')"
+                    [class.bg-indigo-600]="activeTab() === 'clubs'"
+                    [class.text-white]="activeTab() === 'clubs'"
+                    [class.shadow-lg]="activeTab() === 'clubs'"
+                    [class.shadow-indigo-600/30]="activeTab() === 'clubs'"
+                    [class.opacity-80]="activeTab() !== 'clubs'"
+                    class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5"><span>🎨</span> Clubs & Events</button>
+
+            @if (dataService.currentUser() && dataService.currentUser()?.role === 'owner') {
               <button (click)="activeTabChange.emit('post-kindergarten')"
                       [class.bg-gradient-to-r]="activeTab() === 'post-kindergarten'"
                       [class.from-indigo-600]="true"
@@ -73,7 +81,7 @@ import { User } from '../../models/kindergarten.model';
                       class="px-3.5 py-2 rounded-xl transition-all duration-300 hover:opacity-100 flex items-center gap-1.5 border border-indigo-500/40"><span>➕</span> Post</button>
             }
 
-            @if (dataService.currentUser().role === 'admin') {
+            @if (dataService.currentUser() && dataService.currentUser()?.role === 'admin') {
               <button (click)="activeTabChange.emit('users')"
                       [class.bg-gradient-to-r]="activeTab() === 'users'"
                       [class.from-purple-600]="true"

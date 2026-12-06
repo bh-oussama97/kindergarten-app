@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiEndpoint: 'http://localhost:5000/api'
+  apiEndpoint: 'https://kindergarten-api-a8m5.onrender.com/api'
 };
